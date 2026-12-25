@@ -29,6 +29,7 @@ datetime,load_mw,price,temperature_c,renewable_generation_mw,fuel_price,outage_c
 ```
 
 - Each timestamp is an interval start and must include an ISO 8601 offset or `Z`. For example, `2025-10-26T01:30:00+01:00` and `2025-10-26T01:30:00+00:00` are distinct intervals. Timestamps must align with the market's configured interval on the UTC clock.
+- Set `utc_grid_offset_minutes` if records are regularly offset from UTC clock boundaries. For hourly observations that fall on `:30` UTC, set it to `30`. The default is `0`.
 - Use MW for load and the configured currency per MWh for price. Negative prices are supported. Factors must be numeric and use consistent units. Possible inputs include temperature, humidity, wind, solar irradiance, fuel and carbon prices, renewable generation, scheduled outages, imports, and holiday flags. Local calendar features are calculated automatically.
 - Provide at least 21 days' worth of observations per target, with sufficient coverage for day and week lags. Use more history to evaluate seasonal changes and exceptional market conditions.
 - Provide factor values as they would be known at forecast time. For weather, use archived forecasts if available. An evaluation using observed weather measures performance given that weather. Leave unknown values blank. Import future schedules or weather forecasts as rows with empty target fields. Imports merge supplied fields for the same region and UTC timestamp.

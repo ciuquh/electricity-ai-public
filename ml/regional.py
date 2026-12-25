@@ -20,8 +20,11 @@ def utc_slot(value: datetime, region: Region) -> datetime:
     if value.utcoffset() is None:
         raise ValueError("datetime must include a UTC offset or Z")
     utc = value.astimezone(timezone.utc).replace(tzinfo=None)
-    if utc.minute % region.interval_minutes or utc.second or utc.microsecond:
-        raise ValueError(f"datetime must align to the {region.interval_minutes}-minute UTC grid")
+    if utc.minute % region.interval_minutes != region.utc_grid_offset_minutes or utc.second or utc.microsecond:
+        raise ValueError(
+            f"datetime must align to the {region.interval_minutes}-minute UTC grid "
+            f"with offset {region.utc_grid_offset_minutes} minutes"
+        )
     return utc
 
 

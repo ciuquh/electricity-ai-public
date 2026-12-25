@@ -23,13 +23,14 @@ def generate(path, code, region, random_seed):
     step = timedelta(minutes=region["interval_minutes"])
     slots = timedelta(days=1) // step
     zone = ZoneInfo(region["timezone"])
+    start = START + timedelta(minutes=region["utc_grid_offset_minutes"])
     capacity = 20_000 if code == "gb" else 11_000
     with path.open("w", newline="", encoding="utf-8") as output:
         columns = ["datetime", "load_mw", "price", *region["factors"]]
         writer = csv.DictWriter(output, fieldnames=columns)
         writer.writeheader()
         for slot in range((DAYS + 1) * slots):
-            timestamp = START + slot * step
+            timestamp = start + slot * step
             local = timestamp.astimezone(zone)
             hour = local.hour + local.minute / 60
             day = slot / slots
@@ -109,7 +110,7 @@ def main():
             assert call(f"/forecast/models/{code}/metrics") == metrics
 
             expected = 1440 // region["interval_minutes"]
-            start = (START + timedelta(days=DAYS)).isoformat()
+            start = (START + timedelta(days=DAYS, minutes=region["utc_grid_offset_minutes"])).isoformat()
             answer = call("/forecast", {"region": code, "start": start, "periods": expected})
             assert len(answer["predictions"]) == expected
             assert answer["missing_factors"] == []

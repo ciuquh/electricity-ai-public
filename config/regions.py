@@ -8,7 +8,7 @@ from re import fullmatch
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 TARGETS = ("load_mw", "price")
 CONFIG_FILE = Path(__file__).with_name("regions.example.json")
@@ -21,7 +21,14 @@ class Region(BaseModel):
     timezone: str
     currency: str = Field(pattern=r"^[A-Z]{3}$")
     interval_minutes: Literal[15, 30, 60]
+    utc_grid_offset_minutes: int = Field(default=0, ge=0, lt=60)
     factors: tuple[str, ...] = Field(default=(), max_length=32)
+
+    @model_validator(mode="after")
+    def check_grid_offset(self):
+        if self.utc_grid_offset_minutes >= self.interval_minutes:
+            raise ValueError("UTC grid offset must be smaller than the sampling interval")
+        return self
 
     @field_validator("timezone")
     @classmethod

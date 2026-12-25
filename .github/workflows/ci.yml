@@ -26,7 +26,7 @@ jobs:
           regions = json.loads(Path('config/regions.example.json').read_text())
           regions['jp-kansai'] = {
               'name': 'Kansai', 'timezone': 'Asia/Tokyo', 'currency': 'JPY',
-              'interval_minutes': 15,
+              'interval_minutes': 15, 'utc_grid_offset_minutes': 5,
               'factors': ['temperature_c', 'gas_price', 'renewable_generation_mw',
                           'scheduled_industrial_load_mw'],
           }
