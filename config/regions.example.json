@@ -1,0 +1,16 @@
+{
+  "gb": {
+    "name": "Great Britain",
+    "timezone": "Europe/London",
+    "currency": "GBP",
+    "interval_minutes": 30,
+    "factors": ["temperature_c", "wind_speed_mps", "solar_irradiance_wm2", "gas_price", "carbon_price", "renewable_generation_mw", "outage_capacity_mw", "is_holiday"]
+  },
+  "us-nyiso": {
+    "name": "New York",
+    "timezone": "America/New_York",
+    "currency": "USD",
+    "interval_minutes": 60,
+    "factors": ["temperature_c", "humidity_pct", "gas_price", "renewable_generation_mw", "net_import_mw", "is_holiday"]
+  }
+}

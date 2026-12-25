@@ -14,7 +14,7 @@ RUN pip install --no-cache-dir -r "$REQUIREMENTS"
 
 COPY api api
 COPY config config
-COPY database/__init__.py database/db.py database/repository.py database/
+COPY database/__init__.py database/db.py database/repository.py database/regional.py database/
 COPY jobs jobs
 COPY ml ml
 COPY rag/*.py rag/

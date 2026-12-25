@@ -23,6 +23,7 @@ services:
       args:
         REQUIREMENTS: ${REQUIREMENTS:-requirements-core.txt}
     environment:
+      REGION_CONFIG_FILE: /app/config/regions.active.json
       DB_HOST: mysql
       DB_NAME: ${DB_NAME:-electricity_ai}
       DB_USER: ${DB_USER:-ai_user}
@@ -35,6 +36,7 @@ services:
     ports:
       - "127.0.0.1:${API_PUBLIC_PORT:-8000}:8000"
     volumes:
+      - ${REGIONS_FILE:-./config/regions.example.json}:/app/config/regions.active.json:ro
       - models:/app/data/models
       - uploads:/app/data/uploads
       - knowledge:/app/rag/chroma_data
