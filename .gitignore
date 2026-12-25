@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# 本地环境和数据
+.env
+.env.*
+!.env.example
+/data/
+/.uploads/
+/rag/documents/
+/rag/chroma_data/
+/database/init_data.sql
+/*_backup.sql
+*.log
+
+# 离线部署和内部交接材料
+/部署包/
+/部署包.zip
+/docker-images/
+/oll-models/
+/*.tar.gz
+/Dockerfile
+/docker-compose.yml
+/DEPLOY_MANIFEST.txt
+/README.txt
+/PACKAGING.md
+/install.sh
+/install_windows.ps1
+/manage.sh
+/manage_windows.ps1
+/deploy.sh
+/prepare_deploy.ps1
+/setup_autostart.sh
+/*.bat
+/一键安装.sh
+/*.html
+/deployment-guide/
+/extension-guide/
+/user-guide/
+/db-dictionary/
+/test_project/
+/jobs/cron.conf
+/.dockerignore
+
+# 本地工具
+.trae/
+.claude/
+.trae-html-share-packages/

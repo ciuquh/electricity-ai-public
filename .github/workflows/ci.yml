@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MYSQL_ROOT_PASSWORD: ci-root-password
+      DB_PASSWORD: ci-db-password
+      API_KEY: ci-api-key
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start API and MySQL
+        run: docker compose -f compose.public.yml up --build --wait
+      - name: Generate synthetic data
+        run: docker compose -f compose.public.yml exec -T api python -m jobs.seed_demo
+      - name: Exercise HTTP endpoints
+        run: python3 tests/smoke.py
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose -f compose.public.yml logs --no-color
+      - name: Stop containers
+        if: always()
+        run: docker compose -f compose.public.yml down -v

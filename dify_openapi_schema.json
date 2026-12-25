@@ -1,0 +1,174 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "电力AI预测服务",
+    "version": "2.0.0",
+    "description": "预测广东/海南未来电价和负荷。支持15分钟粒度,支持自然语言日期(明天/后天/today)。detail_level参数控制返回数据量: summary=摘要模式(适合小模型), standard=标准模式(24点), full=完整模式(96点,适合大模型)。"
+  },
+  "servers": [
+    {
+      "url": "http://host.docker.internal:8000"
+    }
+  ],
+  "paths": {
+    "/predict/tomorrow": {
+      "post": {
+        "summary": "预测明天的电价和负荷",
+        "description": "当用户说'明天电价'、'明天电价预测'、'预测明天每个时段的电价'时调用此接口。无需传日期,自动计算明天。返回text_summary(预格式化摘要)和representative_points(8个代表时段)。detail_level=summary时不含predictions数组,full时包含完整96点。",
+        "operationId": "predictTomorrow",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "province": {
+                    "type": "string",
+                    "description": "省份: 广东 或 海南",
+                    "default": "广东",
+                    "enum": ["广东", "海南"]
+                  },
+                  "interval": {
+                    "type": "integer",
+                    "description": "时间粒度(分钟): 15=每15分钟一个点, 60=每小时一个点",
+                    "default": 15,
+                    "enum": [15, 60]
+                  },
+                  "detail_level": {
+                    "type": "string",
+                    "description": "数据详细程度: summary=仅摘要和8个代表点(小模型用), standard=摘要+24个整点(中模型用), full=摘要+24整点+96完整点(大模型用)",
+                    "default": "summary",
+                    "enum": ["summary", "standard", "full"]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/predict/single": {
+      "post": {
+        "summary": "预测某个具体时间点的电价和负荷",
+        "description": "当用户想知道某个具体时间的电价时调用,例如'明天下午2点半电价多少'。datetime参数支持自然语言日期: '明天 14:30'、'后天 09:00'、'2026-07-20 14:30'。",
+        "operationId": "predictSingle",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "datetime": {
+                    "type": "string",
+                    "description": "日期+时间,支持: '明天 14:30'、'后天 09:00'、'2026-07-16 14:30'、'今天 18:00'",
+                    "example": "明天 14:30"
+                  },
+                  "province": {
+                    "type": "string",
+                    "description": "省份: 广东 或 海南",
+                    "default": "广东",
+                    "enum": ["广东", "海南"]
+                  }
+                },
+                "required": ["datetime"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/predict/day": {
+      "post": {
+        "summary": "预测某一天全天电价和负荷",
+        "description": "当用户想预测某一天的电价时调用,例如'预测7月18号的电价'。date参数支持: '明天'、'后天'、'2026-07-18'、'7月18号'、'today'。返回text_summary和representative_points。",
+        "operationId": "predictDay",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "description": "日期,支持自然语言: '明天'、'后天'、'2026-07-16'、'7月16号'",
+                    "example": "明天"
+                  },
+                  "province": {
+                    "type": "string",
+                    "description": "省份: 广东 或 海南",
+                    "default": "广东",
+                    "enum": ["广东", "海南"]
+                  },
+                  "interval": {
+                    "type": "integer",
+                    "description": "时间粒度(分钟): 15=96个点, 60=24个点",
+                    "default": 15,
+                    "enum": [15, 60]
+                  },
+                  "detail_level": {
+                    "type": "string",
+                    "description": "数据详细程度: summary=仅摘要和8个代表点(小模型用), standard=摘要+24个整点(中模型用), full=摘要+24整点+96完整点(大模型用)",
+                    "default": "summary",
+                    "enum": ["summary", "standard", "full"]
+                  }
+                },
+                "required": ["date"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/predict/range": {
+      "post": {
+        "summary": "预测日期范围内的电价和负荷",
+        "description": "当用户想预测多天的电价时调用,例如'预测明天到后天广东的电价'。日期参数支持自然语言: '明天'、'后天'、'2026-07-16'。返回每日text_summary和daily_summary。",
+        "operationId": "predictRange",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "start_date": {
+                    "type": "string",
+                    "description": "开始日期,支持: '明天'、'2026-07-16'",
+                    "example": "明天"
+                  },
+                  "end_date": {
+                    "type": "string",
+                    "description": "结束日期,支持: '后天'、'2026-07-18'",
+                    "example": "后天"
+                  },
+                  "province": {
+                    "type": "string",
+                    "description": "省份: 广东 或 海南",
+                    "default": "广东",
+                    "enum": ["广东", "海南"]
+                  },
+                  "interval": {
+                    "type": "integer",
+                    "description": "时间粒度(分钟): 15或60",
+                    "default": 15,
+                    "enum": [15, 60]
+                  },
+                  "detail_level": {
+                    "type": "string",
+                    "description": "数据详细程度: summary=仅摘要和8个代表点(小模型用), standard=摘要+24个整点(中模型用), full=摘要+24整点+96完整点(大模型用)",
+                    "default": "summary",
+                    "enum": ["summary", "standard", "full"]
+                  }
+                },
+                "required": ["start_date", "end_date"]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+**
+!requirements-core.txt
+!requirements.txt
+!api/
+!config/
+!database/
+database/*.sql
+!jobs/
+!ml/
+!rag/
+rag/*
+!rag/*.py
+**/__pycache__/
+**/*.py[cod]

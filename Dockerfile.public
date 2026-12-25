@@ -1,0 +1,24 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 TZ=Asia/Shanghai
+WORKDIR /app
+
+RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
+    && apt-get -o Acquire::Retries=3 update \
+    && apt-get install -y --no-install-recommends libgomp1 tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements-core.txt requirements.txt ./
+ARG REQUIREMENTS=requirements-core.txt
+RUN pip install --no-cache-dir -r "$REQUIREMENTS"
+
+COPY api api
+COPY config config
+COPY database/__init__.py database/db.py database/repository.py database/
+COPY jobs jobs
+COPY ml ml
+COPY rag/*.py rag/
+RUN mkdir -p rag/documents
+
+EXPOSE 8000
+CMD ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
