@@ -14,14 +14,32 @@ jobs:
       MYSQL_ROOT_PASSWORD: ci-root-password
       DB_PASSWORD: ci-db-password
       API_KEY: ci-api-key
+      REGIONS_FILE: ./config/regions.local.json
     steps:
       - uses: actions/checkout@v4
+      - name: Configure an additional market
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          regions = json.loads(Path('config/regions.example.json').read_text())
+          regions['jp-kansai'] = {
+              'name': 'Kansai', 'timezone': 'Asia/Tokyo', 'currency': 'JPY',
+              'interval_minutes': 15, 'utc_grid_offset_minutes': 5,
+              'factors': ['temperature_c', 'gas_price', 'renewable_generation_mw',
+                          'scheduled_industrial_load_mw'],
+          }
+          Path('config/regions.local.json').write_text(json.dumps(regions))
+          PY
       - name: Build and start API and MySQL
         run: docker compose -f compose.public.yml up --build --wait
       - name: Generate synthetic data
         run: docker compose -f compose.public.yml exec -T api python -m jobs.seed_demo
       - name: Exercise HTTP endpoints
         run: python3 tests/smoke.py
+      - name: Train and verify configured regional markets
+        run: python3 tests/regional_e2e.py --extra-region jp-kansai
       - name: Show service logs on failure
         if: failure()
         run: docker compose -f compose.public.yml logs --no-color

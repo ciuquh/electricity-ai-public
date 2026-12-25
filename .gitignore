@@ -10,6 +10,7 @@ venv/
 .env.*
 !.env.example
 /data/
+/config/regions.local.json
 /.uploads/
 /rag/documents/
 /rag/chroma_data/

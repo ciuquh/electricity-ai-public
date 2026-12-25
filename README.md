@@ -1,6 +1,8 @@
 # 电力 AI 预测服务
 
-使用 FastAPI 和 LightGBM 对广东、海南的电价与用电负荷做短期预测。支持单点、单日和日期范围查询，可按 15 分钟或 60 分钟返回结果。项目包含 MySQL 数据结构、模型训练入口，以及可选的知识库检索和 Dify 接入示例。
+使用 FastAPI 和 LightGBM 训练不同国家和地区的短期电价与用电负荷模型。支持 15、30 或 60 分钟采样间隔，以及各地区的时区、币种和自定义影响因素。使用者导入自有数据，项目不提供数据集或预训练模型。
+
+[English guide for adding regions](docs/regional-forecast.md)
 
 ## 快速开始
 
@@ -8,7 +10,7 @@
 
 ```bash
 git clone https://github.com/ciuquh/electricity-ai-public.git
-cd electricity-ai
+cd electricity-ai-public
 cp .env.example .env
 ```
 
@@ -16,35 +18,31 @@ Windows PowerShell 可用 `Copy-Item .env.example .env`。在 `.env` 中分别�
 
 ```bash
 docker compose -p electricity-ai-dev -f compose.public.yml up --build --wait
-docker compose -p electricity-ai-dev -f compose.public.yml exec -T api python -m jobs.seed_demo
 ```
 
 打开 [Swagger API 文档](http://127.0.0.1:8000/docs) 或访问 [健康检查](http://127.0.0.1:8000/health)。业务接口需要请求头 `X-API-Key`，值为 `.env` 中的 `API_KEY`。
 
-```bash
-curl -H 'X-API-Key: YOUR_API_KEY' http://127.0.0.1:8000/electricity/latest
-curl -H 'X-API-Key: YOUR_API_KEY' -H 'Content-Type: application/json' \
-  -d '{"date":"yesterday","province":"广东","detail_level":"full"}' \
-  http://127.0.0.1:8000/predict/day
-```
+## 添加地区、导入数据并训练
 
-示例脚本生成最近 14 天的两省合成记录，第二个请求会返回昨天的 96 个示例数据点。请在独立的演示库中运行脚本。端口冲突时可在 `.env` 修改 `API_PUBLIC_PORT`。停止服务可运行 `docker compose -p electricity-ai-dev -f compose.public.yml down`，数据卷会保留。
-
-## 训练和预测
-
-初始化数据库并写入示例数据后，可在容器内训练模型并查询状态。
+1. 将 [配置示例](config/regions.example.json) 复制到 `config/regions.local.json`，添加地区代码、IANA 时区、币种、采样间隔和影响因素。在 `.env` 设置 `REGIONS_FILE=./config/regions.local.json`，然后重新执行启动命令。
+2. 准备自己的 UTF-8 CSV。`datetime` 必须带 UTC 偏移并对齐配置的时间网格。目标列可提供 `load_mw`、`price` 或两者。因素列可填温度、湿度、风光出力、燃料和碳价、跨区净输入、检修容量、当地节假日等数值。
+3. 导入并按地区训练。以下命令使用示例地区 `gb`，可替换成自定义地区代码。
 
 ```bash
-docker compose -p electricity-ai-dev -f compose.public.yml exec -T api python -m ml.train
-curl -H 'X-API-Key: YOUR_API_KEY' http://127.0.0.1:8000/predict/models/status
+docker compose -p electricity-ai-dev -f compose.public.yml cp ./observations.csv api:/tmp/observations.csv
+docker compose -p electricity-ai-dev -f compose.public.yml exec -T api python -m jobs.regional import --region gb /tmp/observations.csv
+docker compose -p electricity-ai-dev -f compose.public.yml exec -T api python -m jobs.regional train --region gb
 curl -H 'X-API-Key: YOUR_API_KEY' -H 'Content-Type: application/json' \
-  -d '{"province":"广东","detail_level":"standard"}' \
-  http://127.0.0.1:8000/predict/tomorrow
+  -d '{"region":"gb","periods":48}' http://127.0.0.1:8000/forecast
 ```
 
-每个省份分别训练电价和负荷模型，模型及指标写入模型数据卷。重新训练后用 `docker compose -p electricity-ai-dev -f compose.public.yml restart api` 清除 API 进程内的旧模型缓存。未来日期预测优先读取 Open-Meteo 天气预报，连接失败时可使用库中最近的省级天气。合成数据和由此训练的模型仅用于验证流程。
+训练单项可指定 `--target load_mw` 或 `--target price`。天气预报或计划检修等未来因素可提前导入，目标列留空。`GET /forecast/regions` 显示已配置的地区，`GET /forecast/models/{region}/metrics` 返回留出测试的 MAE、RMSE、WAPE 和前一天、前一周同期基线。详见 [区域预测指南](docs/regional-forecast.md)。
 
-用真实数据时，参考 [MySQL 数据结构](database/schema.sql) 和 [训练查询](ml/train.py) 导入有授权的历史记录。电力数据应持续覆盖 15 分钟时间点，省份为 `广东` 或 `海南`。天气表的省级记录使用 `广东省` 或 `海南省`，以时间与电力数据关联。至少覆盖 7 天的滞后窗口，并留出更多时间用于训练和验证。Excel 上传接口将文件存入上传卷，数据清洗与入库由部署者完成。
+端口冲突时可在 `.env` 修改 `API_PUBLIC_PORT`。可运行 `docker compose -p electricity-ai-dev -f compose.public.yml down` 停止服务，数据卷会保留。
+
+## 广东和海南旧版接口
+
+既有 `/predict/*` 接口继续可用。可在独立演示库内用 `python -m jobs.seed_demo` 临时生成测试记录，再用 `python -m ml.train` 训练旧版模型。新增地区使用 `/forecast` 接口。
 
 ## 可选功能
 

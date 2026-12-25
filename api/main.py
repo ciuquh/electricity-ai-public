@@ -2,12 +2,12 @@ import os
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from api.routes import predict, weather, electricity, energy
+from api.routes import predict, weather, electricity, energy, forecast
 from config.config import API_KEY, API_HOST, API_PORT
 
 app = FastAPI(
     title="电力AI预测服务",
-    description="预测广东/海南电价和负荷,支持15分钟粒度",
+    description="跨地区电价和电力负荷预测",
     version="1.0.0",
 )
 
@@ -44,6 +44,7 @@ async def verify_api_key(request: Request, call_next):
         )
     return await call_next(request)
 
+app.include_router(forecast.router, prefix="/forecast", tags=["区域电力预测"])
 app.include_router(predict.router, prefix="/predict", tags=["预测"])
 app.include_router(weather.router, prefix="/weather", tags=["天气"])
 app.include_router(electricity.router, prefix="/electricity", tags=["电力"])
